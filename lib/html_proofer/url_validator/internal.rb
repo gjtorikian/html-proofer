@@ -109,24 +109,50 @@ module HTMLProofer
         @failed_checks
       end
 
-      # verify the hash w/o just based on the URL, w/o looking at the target file
-      # => returns nil if the has could not be verified
+      # Verify the hash from the URL alone, or against the target file when that
+      # file isn't HTML.
+      # => returns nil if the hash has to be looked up in the target's markup
       private def hash_exists_for_url?(url)
         href_hash = url.hash
         return true if blank?(href_hash)
         return true unless @runner.options[:check_internal_hash]
 
-        # For hash links, we need to defer to file-based checking
-        # (even if URL doesn't have extension, it may resolve to index.html)
-        return false unless url.has_hash?
+        # The target isn't an extension we parse as HTML, so its fragment can't
+        # be looked up in markup. PDFs get a page-number check; anything else
+        # (SVG ids, media `#t=` ranges, ...) can't be verified, and calling it
+        # broken is a false positive. See #885.
+        unless url.known_extension?
+          return pdf_hash_exists?(url) if pdf?(url)
 
-        # If URL has no known extension, defer to file-based checking
-        return false unless url.known_extension?
+          return true
+        end
 
         decoded_href_hash = Addressable::URI.unescape(href_hash)
         fragment_ids = [href_hash, decoded_href_hash]
         # https://www.w3.org/TR/html5/single-page.html#scroll-to-fragid
         true if fragment_ids.include?("top")
+      end
+
+      private def pdf?(url)
+        File.extname(url.resolved_path).casecmp?(".pdf")
+      end
+
+      private def pdf_hash_exists?(url)
+        page = pdf_fragment_page(url.hash)
+        return true if page.nil?
+
+        page_count = cached_pdf_page_count(url.resolved_path)
+        return true if page_count.nil?
+
+        pdf_page_exists?(page, page_count)
+      end
+
+      # A manual linked from every page would otherwise be opened once per link.
+      private def cached_pdf_page_count(path)
+        @pdf_page_counts ||= {}
+        return @pdf_page_counts[path] if @pdf_page_counts.key?(path)
+
+        @pdf_page_counts[path] = pdf_page_count(path)
       end
 
       private def hash_exists_in_html?(href_hash, html)

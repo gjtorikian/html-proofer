@@ -47,6 +47,7 @@ Below is a mostly comprehensive list of checks that HTMLProofer can perform.
 
 - Whether your internal links are working
 - Whether your internal hash references (`#linkToMe`) are working
+- Whether links into PDFs (`manual.pdf#page=12`) point at a page that exists
 - Whether external links are working
 - Whether your links are HTTPS
 - Whether CORS/SRI is enabled
