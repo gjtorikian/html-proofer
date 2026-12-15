@@ -59,9 +59,11 @@ class StaticFileServer
       rescue IOError, Errno::EBADF, Errno::EINVAL
         break # #stop closed the socket out from under us
       end
-      # the PDF check issues two requests; serving each off-thread keeps a slow
-      # reader from blocking the next one
-      @workers << Thread.new { respond(client) } # rubocop:disable ThreadSafety/NewThread
+      # Hydra opens a page's connections at once; serving each off-thread keeps a
+      # slow reader from blocking the next one. The socket goes in as a thread
+      # argument: `while` shares one `client` binding across iterations, so a block
+      # closing over it can wake up holding a later connection's socket.
+      @workers << Thread.new(client) { |socket| respond(socket) } # rubocop:disable ThreadSafety/NewThread
     end
   end
 
