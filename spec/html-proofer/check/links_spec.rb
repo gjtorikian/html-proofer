@@ -797,12 +797,32 @@ describe "Check::Links" do
     expect(proofer.failed_checks.first.description).to(include('is an invalid URL'))
   end
 
-  it "does not try reading PDFs" do
+  it "does not parse PDFs as HTML" do
+    # exists.pdf is empty, so its hash is unverifiable rather than broken
     file = File.join(FIXTURES_DIR, "links", "pdfs.html")
     proofer = run_proofer(file, :file)
-    expect(proofer.failed_checks.count).to(eq(3))
-    expect(proofer.failed_checks.first.description).to(match(/internally linking to exists.pdf#page=2; the file exists, but the hash 'page=2' does not/))
-    expect(proofer.failed_checks.last.description).to(match(/internally linking to missing.pdf#page=2, which does not exist/))
+    expect(proofer.failed_checks.count).to(eq(1))
+    expect(proofer.failed_checks.first.description).to(match(/internally linking to missing.pdf#page=2, which does not exist/))
+  end
+
+  it "verifies page numbers in internal PDF fragments" do
+    file = File.join(FIXTURES_DIR, "links", "pdf_internal_hashes.html")
+    proofer = run_proofer(file, :file)
+    expect(proofer.failed_checks).to(eq([]))
+
+    file = File.join(FIXTURES_DIR, "links", "pdf_internal_hashes_broken.html")
+    proofer = run_proofer(file, :file)
+    descriptions = proofer.failed_checks.map(&:description)
+    expect(descriptions.count).to(eq(3))
+    expect(descriptions).to(include(match(/internally linking to two_pages.pdf#page=3; the file exists, but the hash 'page=3' does not/)))
+    expect(descriptions).to(include(match(/the hash 'page=0' does not/)))
+    expect(descriptions).to(include(match(/the hash 'page=two' does not/)))
+  end
+
+  it "accepts fragments on files it cannot inspect" do
+    file = File.join(FIXTURES_DIR, "links", "unknown_extension_hash.html")
+    proofer = run_proofer(file, :file)
+    expect(proofer.failed_checks).to(eq([]))
   end
 
   it "tries reading PDFs with hashes" do
@@ -823,8 +843,10 @@ describe "Check::Links" do
 
       file = File.join(FIXTURES_DIR, "links", "pdf_w_hash_broken.html")
       proofer = run_proofer_live(file, :file, options)
-      expect(proofer.failed_checks.count).to(eq(1))
-      expect(proofer.failed_checks.first.description).to(match(/.pdf exists, but the hash 'page=2111115' does not/))
+      descriptions = proofer.failed_checks.map(&:description)
+      expect(descriptions.count).to(eq(2))
+      expect(descriptions).to(include(match(/.pdf exists, but the hash 'page=2111115' does not/)))
+      expect(descriptions).to(include(match(/.pdf exists, but the hash 'page=0' does not/)))
     end
   end
 

@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
+require "stringio"
 require "typhoeus"
-require "open-uri"
-# require "uri"
-require "pdf-reader"
 
 module HTMLProofer
   class UrlValidator
@@ -130,23 +128,18 @@ module HTMLProofer
         content_type = headers.find { |k, _| k.casecmp("content-type").zero? }
 
         # attempt to verify PDF hash ref; see #787 for more details
-        # FIXME: this is re-reading the PDF response
         if content_type && content_type[1].include?("pdf")
-          io = URI.parse(url.to_s).open
-          reader = PDF::Reader.new(io)
+          page = pdf_fragment_page(hash)
+          return false if page.nil?
 
-          pages = reader.pages
-          if hash =~ /\Apage=(\d+)\z/
-            page = Regexp.last_match[1].to_i
+          # the GET already fetched the document; no need to download it again
+          page_count = pdf_page_count(StringIO.new(response.body))
+          return false if page_count.nil? || pdf_page_exists?(page, page_count)
 
-            unless pages[page - 1]
-              msg = "External link #{href} failed: #{url.without_hash} exists, but the hash '#{hash}' does not"
-              add_failure(filenames, msg, response.code)
-              @cache.add_external(href, filenames, response.code, msg, false)
-            end
-
-            return true
-          end
+          msg = "External link #{href} failed: #{url.without_hash} exists, but the hash '#{hash}' does not"
+          add_failure(filenames, msg, response.code)
+          @cache.add_external(href, filenames, response.code, msg, false)
+          return true
         end
 
         body_doc = create_nokogiri(response.body)
