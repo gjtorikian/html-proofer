@@ -1,3 +1,15 @@
+## [5.2.4](https://github.com/gjtorikian/html-proofer/compare/v5.2.3...v5.2.4) (2026-12-15)
+
+### Bug Fixes
+
+* Verify PDF page fragments instead of failing them ([#886](https://github.com/gjtorikian/html-proofer/pull/886))
+* Keep Typhoeus verbose output working with Ethon 0.19 ([#887](https://github.com/gjtorikian/html-proofer/pull/887))
+
+### Miscellaneous Chores
+
+* bump amannn/action-semantic-pull-request from 6.1.1 to 6.1.4 ([#884](https://github.com/gjtorikian/html-proofer/pull/884))
+
+
 ## [5.2.3](https://github.com/gjtorikian/html-proofer/compare/v5.2.2...v5.2.3) (2026-10-16)
 
 ### Bug Fixes
