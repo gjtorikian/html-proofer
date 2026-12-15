@@ -42,8 +42,10 @@ module HTMLProofer
       # for HEAD. If we've decided to check for hashes, we must do a GET--HEAD is
       # not available as an option.
       def run_external_link_checker(external_urls)
-        # Route log from Typhoeus/Ethon to our own logger
-        Ethon.logger = @logger
+        # Route log from Typhoeus/Ethon to our own logger. Since Ethon 0.19,
+        # libcurl's verbose output arrives here too, at debug level, so a user
+        # who asked for `verbose` gets a logger that lets debug lines through.
+        Ethon.logger = typhoeus_verbose? ? Log.new(:debug) : @logger
 
         external_urls.each_pair do |external_url, metadata|
           url = Attribute::Url.new(@runner, external_url, base_url: nil)
@@ -205,6 +207,12 @@ module HTMLProofer
       end
 
       # remember queries we've seen, ignore future ones
+      # the CLI parses `--typhoeus` with string keys; Ruby callers pass symbols
+      private def typhoeus_verbose?
+        typhoeus = @runner.options[:typhoeus] || {}
+        typhoeus[:verbose] || typhoeus["verbose"]
+      end
+
       private def new_url_query_values?(url)
         return true if (query_values = url.query_values).nil?
 
