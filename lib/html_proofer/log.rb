@@ -49,9 +49,19 @@ module HTMLProofer
       end
     end
 
-    # dumb override to play nice with Typhoeus/Ethon
-    def debug(message = nil)
-      log(:debug, message) unless message.nil?
+    # Ethon writes through `Ethon.logger` using Ruby's Logger interface: level
+    # predicates, and messages passed either directly or as a block. Ethon 0.19
+    # started asking `debug?` before every libcurl verbose line, so a missing
+    # method here crashed any run with `typhoeus: { verbose: true }`.
+    [:debug, :info, :warn, :error, :fatal].each do |level|
+      define_method(:"#{level}?") { @logger.public_send(:"#{level}?") }
+
+      define_method(level) do |message = nil, &block|
+        return unless public_send(:"#{level}?")
+
+        message = block.call if message.nil? && block
+        log(level, message) unless message.nil?
+      end
     end
   end
 end
