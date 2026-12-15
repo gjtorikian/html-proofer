@@ -220,9 +220,14 @@ describe "CLI" do
     end
 
     it "has only one UA" do
-      http = make_bin(%|--typhoeus='{"verbose":true,"headers":{"User-Agent":"Mozilla/5.0 (Macintosh; My New User-Agent)"}}' --as-links https://linkedin.com|)
-      expect(http.scan("User-Agent: Typhoeus").count).to(eq(0))
-      expect(http.match(%r{User-Agent: Mozilla/5.0 \(Macintosh; My New User-Agent\)}i)).not_to(be_nil)
+      # The assertion is about the request headers curl sends, so a local server
+      # answers; a third-party site may refuse the CI runner before any are sent.
+      page = File.join(FIXTURES_DIR, "links", "placeholder_with_id.html")
+      StaticFileServer.serving(page, content_type: "text/html") do |server|
+        http = make_bin(%|--typhoeus='{"verbose":true,"headers":{"User-Agent":"Mozilla/5.0 (Macintosh; My New User-Agent)"}}' --as-links #{server.origin}|)
+        expect(http.scan("User-Agent: Typhoeus").count).to(eq(0))
+        expect(http.match(%r{User-Agent: Mozilla/5.0 \(Macintosh; My New User-Agent\)}i)).not_to(be_nil)
+      end
     end
 
     it "supports hydra" do
