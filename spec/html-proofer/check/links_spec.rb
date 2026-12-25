@@ -686,7 +686,7 @@ describe "Check::Links" do
   it "complains if SRI not provided" do
     file = File.join(FIXTURES_DIR, "links", "cors_not_provided.html")
     proofer = run_proofer(file, :file, check_sri: true)
-    expect(proofer.failed_checks.first.description).to(include('CORS not provided'))
+    expect(proofer.failed_checks.first.description).to(start_with('CORS not provided'))
   end
 
   it "complains if CORS not provided" do
@@ -705,6 +705,12 @@ describe "Check::Links" do
     file = File.join(FIXTURES_DIR, "links", "integrity_and_cors_pagination_rels.html")
     proofer = run_proofer(file, :file, check_sri: true)
     expect(proofer.failed_checks).to(eq([]))
+  end
+
+  it "does not check sri for links without rel" do
+    file = File.join(FIXTURES_DIR, "links", "link_without_rel.html")
+    proofer = run_proofer(file, :file, check_sri: true, disable_external: true)
+    expect(proofer.failed_checks.map(&:description)).to(eq(["internally linking to missing.html, which does not exist"]))
   end
 
   it "does not check local scripts" do

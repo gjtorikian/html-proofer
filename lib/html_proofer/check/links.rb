@@ -118,7 +118,7 @@ module HTMLProofer
 
       # Allowed elements from Subresource Integrity specification
       # https://w3c.github.io/webappsec-subresource-integrity/#link-element-for-stylesheets
-      SRI_REL_TYPES = %(stylesheet)
+      SRI_REL_TYPES = %w[stylesheet].freeze
 
       def check_sri
         return unless SRI_REL_TYPES.include?(@link.node["rel"])
@@ -132,7 +132,7 @@ module HTMLProofer
           add_failure("Integrity is missing in: #{@link.url.raw_attribute}", element: @link)
         elsif blank?(@link.node["crossorigin"])
           add_failure(
-            "CORS not provided for external resource in: #{@link.link.url.raw_attribute}",
+            "CORS not provided for external resource in: #{@link.url.raw_attribute}",
             element: @link,
           )
         end

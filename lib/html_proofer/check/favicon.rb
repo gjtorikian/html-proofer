@@ -10,7 +10,7 @@ module HTMLProofer
 
           next if @favicon.ignore?
 
-          break if (found = @favicon.node["rel"].split.last.eql?("icon"))
+          break if (found = @favicon.node["rel"].to_s.split.last.eql?("icon"))
         end
 
         return if immediate_redirect?
