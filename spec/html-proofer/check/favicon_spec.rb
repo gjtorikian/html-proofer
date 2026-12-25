@@ -55,6 +55,12 @@ describe "Check::Favicon" do
     expect(proofer.failed_checks).to(eq([]))
   end
 
+  it "fails for broken internal favicon after a link without rel" do
+    broken = File.join(FIXTURES_DIR, "favicon", "internal_favicon_broken_after_link_without_rel.html")
+    proofer = run_proofer(broken, :file, checks: ["Favicon"])
+    expect(proofer.failed_checks.first.description).to(match(/internal favicon asdadaskdalsdk.png does not exist/))
+  end
+
   it "passes for present favicon" do
     present = File.join(FIXTURES_DIR, "favicon", "favicon_present.html")
     proofer = run_proofer(present, :file, checks: ["Favicon"])
