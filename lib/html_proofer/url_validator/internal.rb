@@ -81,7 +81,8 @@ module HTMLProofer
         file_paths_hashes_to_check.each_with_index do |(file_path, hashes_to_check), i|
           hash_count_to_log = pluralize(hashes_to_check.count, "hash", "hashes")
           @logger.log(:debug, "(#{i + 1} / #{file_paths_hashes_to_check.count}) Checking #{hash_count_to_log} in #{file_path}")
-          html = create_nokogiri(file_path)
+          # A link can point to a device, which can supply data with no end.
+          html = File.file?(file_path) ? create_nokogiri(file_path) : parse_html("")
           hashes_to_check.each_pair do |href_hash, url_metadata|
             exists = hash_exists_in_html?(href_hash, html)
             url_metadata.each do |(url, metadata)|
