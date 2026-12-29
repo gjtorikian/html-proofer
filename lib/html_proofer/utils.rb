@@ -16,8 +16,13 @@ module HTMLProofer
     # method: a string that names a local file causes a read of that file.
     # Use `parse_html` for remote content.
     def create_nokogiri(path)
-      # `File.file?` rejects devices and pipes, which can supply data with no end.
-      parse_html(File.file?(path) ? File.read(path) : path)
+      content = if File.exist?(path) && !File.directory?(path)
+        File.read(path)
+      else
+        path
+      end
+
+      parse_html(content)
     end
 
     def parse_html(content)

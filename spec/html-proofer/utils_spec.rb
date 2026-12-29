@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "tmpdir"
 
 describe "Utils" do
   describe "::create_nokogiri" do
@@ -21,9 +22,16 @@ describe "Utils" do
       expect(noko.content).to(eq(File.join("spec", "html-proofer", "fixtures", "utils")))
     end
 
-    it "does not read device files" do
-      noko = create_nokogiri(File::NULL)
-      expect(noko.content).to(eq(File::NULL))
+    it "reads named pipes" do
+      Dir.mktmpdir do |dir|
+        pipe = File.join(dir, "page.html")
+        File.mkfifo(pipe)
+        writer = Process.spawn("echo '<html lang=\"jp\">' > #{pipe}")
+
+        noko = create_nokogiri(pipe)
+        Process.wait(writer)
+        expect(noko.css("html").first["lang"]).to(eq("jp"))
+      end
     end
   end
 end

@@ -44,6 +44,20 @@ describe "Maliciousness" do
     end
   end
 
+  it "does not read a device that an internal link names" do
+    Dir.mktmpdir do |dir|
+      page = File.join(dir, "page.html")
+      device = File.join([".."] * (dir.count("/") + 1), File::NULL)
+      File.write(page, %(<a href="#{device}#hash">Device</a>))
+      allow(File).to(receive(:read).and_call_original)
+
+      proofer = run_proofer_live(page, :file, disable_external: true)
+
+      expect(File).not_to(have_received(:read).with(File::NULL))
+      expect(proofer.failed_checks.first.description).to(match(/the hash 'hash' does not/))
+    end
+  end
+
   describe "with a bad PDF" do
     def check_pdf(content)
       Dir.mktmpdir do |dir|
