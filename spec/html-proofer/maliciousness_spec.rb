@@ -58,63 +58,33 @@ describe "Maliciousness" do
     end
   end
 
+  # The specs simulate the errors, because the PDFs that cause them are
+  # different for each version of pdf-reader.
   describe "with a bad PDF" do
-    def check_pdf(content)
-      Dir.mktmpdir do |dir|
-        pdf = File.join(dir, "bad.pdf")
-        File.binwrite(pdf, content)
+    def check_pdf
+      pdf = File.join(FIXTURES_DIR, "links", "two_pages.pdf")
 
-        StaticFileServer.serving(pdf, content_type: "application/pdf") do |server|
-          run_proofer_live(["#{server.origin}/bad.pdf#page=1"], :links)
-        end
+      StaticFileServer.serving(pdf, content_type: "application/pdf") do |server|
+        run_proofer_live(["#{server.origin}/bad.pdf#page=1"], :links)
       end
     end
 
-    def pdf_with_trailer(entries)
-      <<~PDF
-        %PDF-1.4
-        xref
-        0 1
-        0000000000 65535 f#{" "}
-        trailer
-        <</Size 1 /Root 1 0 R #{entries}>>
-        startxref
-        9
-        %%EOF
-      PDF
-    end
+    [NoMethodError, SystemStackError].each do |error|
+      it "continues after a #{error}" do
+        allow(PDF::Reader).to(receive(:new).and_raise(error))
 
-    it "continues after an error that is not a PDF::Reader error" do
-      content = pdf_with_trailer("/Encrypt 5")
-      expect { PDF::Reader.new(StringIO.new(content)) }.to(raise_error(NoMethodError))
-
-      expect(check_pdf(content).failed_checks).to(eq([]))
-    end
-
-    it "continues after a stack overflow" do
-      content = pdf_with_trailer("/Prev 9")
-      expect { PDF::Reader.new(StringIO.new(content)) }.to(raise_error(SystemStackError))
-
-      expect(check_pdf(content).failed_checks).to(eq([]))
+        expect(check_pdf.failed_checks).to(eq([]))
+        expect(PDF::Reader).to(have_received(:new))
+      end
     end
 
     it "stops a parse that does not end" do
       stub_const("HTMLProofer::UrlValidator::PDF_TIMEOUT", 0.2)
-      content = <<~PDF
-        %PDF-1.5
-        4 0 obj
-        <</Type/XRef /Size 5 /Index [0 99999999999] /Root 1 0 R /W [0 0 0] /Length 4>>
-        stream
-        abcd
-        endstream
-        endobj
-        startxref
-        9
-        %%EOF
-      PDF
+      allow(PDF::Reader).to(receive(:new) { sleep })
 
-      proofer = Timeout.timeout(5) { check_pdf(content) }
+      proofer = Timeout.timeout(5) { check_pdf }
       expect(proofer.failed_checks).to(eq([]))
+      expect(PDF::Reader).to(have_received(:new))
     end
   end
 end
