@@ -12,13 +12,15 @@ module HTMLProofer
       obj.nil? || obj.empty?
     end
 
+    # Accepts a path or a string of HTML. Do not pass remote content to this
+    # method: a string that names a local file causes a read of that file.
+    # Use `parse_html` for remote content.
     def create_nokogiri(path)
-      content = if File.exist?(path) && !File.directory?(path)
-        File.read(path)
-      else
-        path
-      end
+      # `File.file?` rejects devices and pipes, which can supply data with no end.
+      parse_html(File.file?(path) ? File.read(path) : path)
+    end
 
+    def parse_html(content)
       Nokogiri::HTML5(content, max_errors: -1)
     end
   end

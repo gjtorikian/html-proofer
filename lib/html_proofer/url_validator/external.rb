@@ -142,7 +142,7 @@ module HTMLProofer
           return true
         end
 
-        body_doc = create_nokogiri(response.body)
+        body_doc = parse_html(response.body)
 
         unencoded_hash = Addressable::URI.unescape(hash)
         xpath = [%(//*[@name="#{hash}"]|/*[@name="#{unencoded_hash}"]|//*[@id="#{hash}"]|//*[@id="#{unencoded_hash}"])]

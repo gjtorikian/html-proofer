@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
 require "pdf-reader"
+require "timeout"
 
 module HTMLProofer
   class UrlValidator
     include HTMLProofer::Utils
+
+    # The maximum time, in seconds, to find the page count of one PDF.
+    PDF_TIMEOUT = 10
 
     def initialize(runner)
       @runner = runner
@@ -39,9 +43,13 @@ module HTMLProofer
     # Pages in a PDF, read from a path or an IO. Returns nil when the
     # document can't be read as a PDF: the link check can still say the file
     # exists, but nothing about what's in it.
+    #
+    # A remote server can control the document. A bad document can cause errors
+    # that are not PDF::Reader errors, a stack overflow, or a loop with no end.
+    # One bad document must not stop the run.
     private def pdf_page_count(source)
-      PDF::Reader.new(source).page_count
-    rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError => e
+      Timeout.timeout(PDF_TIMEOUT) { PDF::Reader.new(source).page_count }
+    rescue StandardError, SystemStackError => e
       @logger.log(:debug, "Could not read PDF to verify its hash: #{e.message}")
       nil
     end

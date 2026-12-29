@@ -20,5 +20,10 @@ describe "Utils" do
       noko = create_nokogiri(File.join(FIXTURES_DIR, "utils"))
       expect(noko.content).to(eq(File.join("spec", "html-proofer", "fixtures", "utils")))
     end
+
+    it "does not read device files" do
+      noko = create_nokogiri(File::NULL)
+      expect(noko.content).to(eq(File::NULL))
+    end
   end
 end
