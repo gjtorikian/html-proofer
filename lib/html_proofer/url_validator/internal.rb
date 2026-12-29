@@ -163,24 +163,15 @@ module HTMLProofer
       end
 
       private def find_fragments(fragment_ids, html)
-        xpaths = fragment_ids.uniq.flat_map do |frag_id|
-          # Build XPath string argument, handling single quotes
-          if frag_id.include?("'")
-            # Use concat() to handle single quotes: concat('part1', "'", 'part2')
-            escaped_frag_id = frag_id.split("'").map { |part| "'#{part}'" }.join(", \"'\", ")
-            xpath_arg = "concat(#{escaped_frag_id})"
-          else
-            # No single quotes, just use quoted string
-            xpath_arg = "'#{frag_id}'"
-          end
-          [
-            "//*[case_sensitive_equals(@id, #{xpath_arg})]",
-            "//*[case_sensitive_equals(@name, #{xpath_arg})]",
-          ]
+        fragment_ids.uniq.flat_map do |fragment_id|
+          # Bind the fragment as a variable: a quote in it must not change the query.
+          html.xpath(
+            "//*[case_sensitive_equals(@id, $fragment_id)]|//*[case_sensitive_equals(@name, $fragment_id)]",
+            {},
+            { "fragment_id" => fragment_id },
+            XpathFunctions.new,
+          ).to_a
         end
-        xpaths << XpathFunctions.new
-
-        html.xpath(*xpaths)
       end
     end
   end

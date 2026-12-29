@@ -671,6 +671,32 @@ describe "Check::Links" do
     expect(proofer.failed_checks.length).to(eq(0))
   end
 
+  it "works with quotes at all positions in an internal hash" do
+    file = File.join(FIXTURES_DIR, "links", "quote_edge_cases.html")
+    proofer = run_proofer(file, :file)
+    expect(proofer.failed_checks).to(eq([]))
+
+    file = File.join(FIXTURES_DIR, "links", "quote_edge_cases_broken.html")
+    proofer = run_proofer(file, :file)
+    expect(proofer.failed_checks.count).to(eq(3))
+    expect(proofer.failed_checks.map(&:description)).to(all(match(/the file exists, but the hash .+ does not/)))
+  end
+
+  it "works with quotes in an external hash" do
+    page = File.join(FIXTURES_DIR, "links", "quote_edge_cases.html")
+
+    StaticFileServer.serving(page, content_type: "text/html") do |server|
+      existing = ["it'", "%27", "say%22hi%22", "both%22and%27"].map { |hash| "#{server.origin}/##{hash}" }
+      proofer = run_proofer_live(existing, :links)
+      expect(proofer.failed_checks).to(eq([]))
+
+      missing = ["missing%22", "x%22%20or%20%221%22=%221"].map { |hash| "#{server.origin}/##{hash}" }
+      proofer = run_proofer_live(missing, :links)
+      expect(proofer.failed_checks.count).to(eq(2))
+      expect(proofer.failed_checks.map(&:description)).to(all(match(/exists, but the hash .+ does not/)))
+    end
+  end
+
   it "works with base without href" do
     base_no_href = File.join(FIXTURES_DIR, "links", "base_no_href.html")
     proofer = run_proofer(base_no_href, :file)
