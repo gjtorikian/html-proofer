@@ -39,7 +39,7 @@ describe "Maliciousness" do
         proofer = run_proofer_live(["#{server.origin}/page#local"], :links)
 
         expect(proofer.failed_checks.count).to(eq(1))
-        expect(proofer.failed_checks.first.description).to(match(/the hash 'local' does not/))
+        expect(proofer.failed_checks.first.description).to(include("the hash 'local' does not"))
       end
     end
   end
@@ -54,7 +54,7 @@ describe "Maliciousness" do
       proofer = run_proofer_live(page, :file, disable_external: true)
 
       expect(File).not_to(have_received(:read).with(File::NULL))
-      expect(proofer.failed_checks.first.description).to(match(/the hash 'hash' does not/))
+      expect(proofer.failed_checks.first.description).to(include("the hash 'hash' does not"))
     end
   end
 
