@@ -145,16 +145,18 @@ module HTMLProofer
         body_doc = create_nokogiri(response.body)
 
         unencoded_hash = Addressable::URI.unescape(hash)
-        xpath = [%(//*[@name="#{hash}"]|/*[@name="#{unencoded_hash}"]|//*[@id="#{hash}"]|//*[@id="#{unencoded_hash}"])]
+        # Bind the hash as a variable: a quote in the hash must not change the query.
+        variables = { "hash" => hash, "unencoded_hash" => unencoded_hash, "user_content" => "user-content-#{hash}" }
+        xpath = ["//*[@name=$hash]|//*[@name=$unencoded_hash]|//*[@id=$hash]|//*[@id=$unencoded_hash]"]
         # user-content is a special addition by GitHub.
         if url.host =~ /github\.com/i
-          xpath << [%(//*[@name="user-content-#{hash}"]|//*[@id="user-content-#{hash}"])]
+          xpath << "//*[@name=$user_content]|//*[@id=$user_content]"
           # when linking to a file on GitHub, like #L12-L34, only the first "L" portion
           # will be identified as a linkable portion
           xpath << [%(//td[@id="#{Regexp.last_match[1]}"])] if hash =~ /\A(L\d)+/
         end
 
-        return unless body_doc.xpath(xpath.join("|")).empty?
+        return unless body_doc.xpath(xpath.join("|"), {}, variables).empty?
 
         msg = "External link #{href} failed: #{url.without_hash} exists, but the hash '#{hash}' does not"
         add_failure(filenames, msg, response.code)
