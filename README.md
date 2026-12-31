@@ -114,7 +114,7 @@ HTMLProofer.check_links(["https://github.com", "https://jekyllrb.com"]).run
 Sometimes, the information in your HTML is not the same as how your server serves content. In these cases, you can use `swap_urls` to map the URL in a file to the URL you'd like it to become. For example:
 
 ```ruby
-run_proofer(file, :file, swap_urls: { %r{^https//placeholder.com} => "https://website.com" })
+HTMLProofer.check_file(file, swap_urls: { %r{^https://placeholder\.com} => "https://website.com" }).run
 ```
 
 In this case, any link that matches the `^https://placeholder.com` will be converted to `https://website.com`.
@@ -122,7 +122,7 @@ In this case, any link that matches the `^https://placeholder.com` will be conve
 A similar swapping process can be done for attributes:
 
 ```ruby
-run_proofer(file, :file, swap_attributes: { "img"  => [["data-src", "src"]] })
+HTMLProofer.check_file(file, swap_attributes: { "img" => [["data-src", "src"]] }).run
 ```
 
 In this case, we are telling HTMLProofer that, for any `img` tag detected, for any `src` attribute, pretend it's actually the `src` attribute instead. Since the value is an array of arrays, you can pass in as many attribute swaps as you need for each element.
@@ -185,7 +185,7 @@ require "html-proofer"
 
 task :test do
   sh "bundle exec jekyll build"
-  options = { swap_urls: "^/BASEURL/:/" }
+  options = { swap_urls: { %r{^/BASEURL/} => "/" } }
   HTMLProofer.check_directory("./_site", options).run
 end
 ```
@@ -267,7 +267,7 @@ In addition, there are a few "namespaced" options. These are:
 [Typhoeus](https://github.com/typhoeus/typhoeus) is used to make fast, parallel requests to external URLs. You can pass in any of Typhoeus' options for the external link checks with the options namespace of `:typhoeus`. For example:
 
 ```ruby
-HTMLProofer.new("out/", { extensions: [".htm"], typhoeus: { verbose: true, ssl_verifyhost: 2 } })
+HTMLProofer.check_directory("out/", extensions: [".htm"], typhoeus: { verbose: true, ssl_verifyhost: 2 }).run
 ```
 
 This sets `HTMLProofer`'s extensions to use _.htm_, gives Typhoeus a configuration for it to be verbose, and use specific SSL settings. Check the [Typhoeus documentation](https://github.com/typhoeus/typhoeus#other-curl-options) for more information on what options it can receive.
