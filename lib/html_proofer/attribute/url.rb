@@ -74,8 +74,10 @@ module HTMLProofer
         Addressable::URI.unencode(parts.path) unless parts.nil?
       end
 
+      # A fragment directive (e.g. #:~:text=...) is for the browser.
+      # Only the part before the first :~: identifies an anchor.
       def hash
-        parts&.fragment
+        parts&.fragment&.partition(":~:")&.first
       end
 
       # Does the URL have a hash?
@@ -221,7 +223,7 @@ module HTMLProofer
       end
 
       def without_hash
-        @url.to_s.sub(/##{hash}/, "")
+        @url.to_s.partition("#").first
       end
 
       # catch any obvious issues
