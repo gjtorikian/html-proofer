@@ -20,33 +20,8 @@ module HTMLProofer
           # does the image exist?
           if missing_src?
             add_failure("image has no src or srcset attribute", element: @img)
-          elsif @img.multiple_srcsets? || @img.multiple_sizes?
-            @img.srcsets_wo_sizes.each do |srcset|
-              srcset_url = HTMLProofer::Attribute::Url.new(@runner, srcset, base_url: @img.base_url, source: @img.url.source, filename: @img.url.filename, extract_size: true)
-
-              if srcset_url.protocol_relative?
-                add_failure(
-                  "image link #{srcset_url.url} is a protocol-relative URL, use explicit https:// instead",
-                  element: @img,
-                )
-              elsif srcset_url.remote?
-                add_to_external_urls(srcset_url.url, @img)
-              elsif !srcset_url.exists?
-                add_failure("internal image #{srcset} does not exist", element: @img)
-              end
-            end
-          elsif @img.url.protocol_relative?
-            add_failure(
-              "image link #{@img.url} is a protocol-relative URL, use explicit https:// instead",
-              element: @img,
-            )
-          elsif @img.url.remote?
-            add_to_external_urls(@img.url, @img)
-          elsif !@img.url.exists? && !@img.multiple_srcsets? && !@img.multiple_sizes?
-            add_failure(
-              "internal image #{@img.url.raw_attribute} does not exist",
-              element: @img,
-            )
+          else
+            image_urls.each { |image_url| check_image_url(image_url) }
           end
 
           # if this is an img element, check that the alt attribute is present
@@ -107,6 +82,39 @@ module HTMLProofer
 
       def missing_src?
         blank?(@img.url.to_s)
+      end
+
+      # `src` is still used as a fallback next to several candidates or a
+      # descriptor, so it's checked in addition to them
+      private def image_urls
+        return [@img.url] unless @img.multiple_srcsets? || @img.multiple_sizes?
+
+        srcsets = Array(@img.srcsets_wo_sizes).compact
+        urls = srcsets.map do |srcset|
+          HTMLProofer::Attribute::Url.new(@runner, srcset, base_url: @img.base_url, source: @img.url.source, filename: @img.url.filename, extract_size: true)
+        end
+
+        # don't report the same image twice if `src` is also listed in `srcset`
+        return urls if @img.src.nil? || srcsets.include?(@img.src.strip)
+        # placeholders, such as `data:,`
+        return urls if @img.url.non_http_remote?
+
+        urls << @img.url
+      end
+
+      private def check_image_url(image_url)
+        return if image_url.ignore?
+
+        if image_url.protocol_relative?
+          add_failure(
+            "image link #{image_url} is a protocol-relative URL, use explicit https:// instead",
+            element: @img,
+          )
+        elsif image_url.remote?
+          add_to_external_urls(image_url, @img)
+        elsif !image_url.exists?
+          add_failure("internal image #{image_url.raw_attribute} does not exist", element: @img)
+        end
       end
     end
   end
