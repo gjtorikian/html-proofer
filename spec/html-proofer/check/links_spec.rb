@@ -697,6 +697,19 @@ describe "Check::Links" do
     end
   end
 
+  it "ignores text fragments when checking hashes" do
+    page = File.join(FIXTURES_DIR, "links", "text_fragment.html")
+    proofer = run_proofer(page, :file)
+    expect(proofer.failed_checks.map(&:description)).to(contain_exactly(include("the hash 'missing' does not")))
+
+    StaticFileServer.serving(page, content_type: "text/html") do |server|
+      # Redcarpet writes ~ as %7E
+      links = [":~:text=some%20text", ":%7E:text=some%20text", "intro:~:text=some%20text", "missing:~:text=some%20text"].map { |hash| "#{server.origin}/##{hash}" }
+      proofer = run_proofer_live(links, :links)
+      expect(proofer.failed_checks.map(&:description)).to(contain_exactly(include("the hash 'missing' does not")))
+    end
+  end
+
   it "works with base without href" do
     base_no_href = File.join(FIXTURES_DIR, "links", "base_no_href.html")
     proofer = run_proofer(base_no_href, :file)
