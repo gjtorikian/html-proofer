@@ -236,6 +236,32 @@ describe "Check::Images" do
     expect(proofer.failed_checks.first.description).to(eq("internal image /uploads/150-marie-lloyd.jpg does not exist"))
   end
 
+  it "fails for images with a valid srcset but a missing src" do
+    missing_src = File.join(FIXTURES_DIR, "images", "srcset_missing_src.html")
+    proofer = run_proofer(missing_src, :file, disable_external: true)
+    expect(proofer.failed_checks.map(&:line)).to(eq([1, 2, 3, 4, 5, 6]))
+    expect(proofer.failed_checks.map(&:description)).to(all(eq("internal image missing.png does not exist")))
+  end
+
+  it "reports a missing src once when it is also listed in the srcset" do
+    repeated_src = File.join(FIXTURES_DIR, "images", "srcset_repeats_missing_src.html")
+    proofer = run_proofer(repeated_src, :file)
+    expect(proofer.failed_checks.map(&:description)).to(eq(["internal image missing.png does not exist"]))
+  end
+
+  it "passes for images with a srcset and a placeholder src" do
+    placeholder_src = File.join(FIXTURES_DIR, "images", "srcset_placeholder_src.html")
+    proofer = run_proofer(placeholder_src, :file)
+    expect(proofer.failed_checks).to(eq([]))
+  end
+
+  it "ignores srcset candidates that match ignore_urls" do
+    ignorable_candidates = File.join(FIXTURES_DIR, "images", "srcset_ignorable_candidates.html")
+    proofer = run_proofer(ignorable_candidates, :file, disable_external: true, ignore_urls: [/example\.com/, %r{^/cdn/}])
+    expect(proofer.failed_checks).to(eq([]))
+    expect(proofer.external_urls).to(be_empty)
+  end
+
   it "supports base64 srcsets" do
     relative_images = File.join(FIXTURES_DIR, "images", "base64_srcset.html")
     proofer = run_proofer(relative_images, :file)
@@ -280,8 +306,12 @@ describe "Check::Images" do
 
   it "works for picture elements with multiple remote sizes" do
     custom_data_src_check = "#{FIXTURES_DIR}/images/srcset_picture_remote_sizes.html"
-    proofer = run_proofer(custom_data_src_check, :file)
+    proofer = run_proofer(custom_data_src_check, :file, disable_external: true)
     expect(proofer.failed_checks).to(eq([]))
+    expect(proofer.external_urls.keys).to(eq([
+      "https://upload.wikimedia.org/wikipedia/en/thumb/2/22/Heckert_GNU_white.svg/256px-Heckert_GNU_white.svg.png",
+      "https://upload.wikimedia.org/wikipedia/en/2/22/Heckert_GNU_white.svg",
+    ]))
   end
 
   it "breaks for picture elements with multiple srcsets and pixel densities" do
